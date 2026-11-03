@@ -191,9 +191,10 @@ async function decide(approve) {
 
 $("google").addEventListener("click", async () => {
   $("google").disabled = true;
+  // Our Google accounts aren't Google Workspace, so Google's own domain filter (hd) can't be used; start() checks the email instead.
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: backHere(), queryParams: { hd: FIRM_DOMAIN, prompt: "select_account" } },
+    options: { redirectTo: backHere(), queryParams: { prompt: "select_account" } },
   });
   if (error) { $("google").disabled = false; fail(error.message); }
 });
