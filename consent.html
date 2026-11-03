@@ -128,6 +128,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://dmertkxfcvgygjejsoqq.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_TZykRwAa8R1u1ORPs9zBKA_YBbv2s0r";
 const FIRM_DOMAIN = "sunsetwestllc.com";
+// The only apps allowed to ask for access: Claude, registered by hand in Supabase (Authentication > OAuth Apps).
+const ALLOWED_APPS = new Set(["22b4ce3e-4c31-485e-9a47-6b71f92e2d18"]);
 
 const supabase = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
   auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true },
@@ -164,11 +166,17 @@ async function start() {
   if (error || !data) return fail(error?.message ?? "This sign-in request has expired.");
   // Already allowed before: go straight back.
   if (!("authorization_id" in data) && data.redirect_url) return location.replace(data.redirect_url);
+  if (!ALLOWED_APPS.has(data.client?.id)) {
+    await oauthDeny();
+    return fail(`${data.client?.name || "This app"} isn't approved for SWA OS.`);
+  }
 
   $("client-name").textContent = data.client?.name || "Claude";
   $("person-email").textContent = email;
   show("consent");
 }
+
+const oauthDeny = () => supabase.auth.oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true });
 
 async function decide(approve) {
   $("allow").disabled = $("deny").disabled = true;
