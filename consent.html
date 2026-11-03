@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sign in to SWA OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<!--
+  Sunset West OS sign-in page.
+  Claude sends people here when they connect the "SWA OS" connector. They sign in with their work Google account,
+  then allow Claude to use SWA OS as them. Supabase (Authentication > OAuth Server) sends them here with an
+  authorization_id; this page approves or cancels it and hands them back to Claude.
+  Nothing secret is on this page: the project address and publishable key are public by design.
+  Look: EdgeOS design system v1, light only.
+-->
+<style>
+:root {
+  --page: #f5f5f7;
+  --panel: #ffffff;
+  --fill: #f5f5f7;
+  --fill-hover: #ececf0;
+  --ink: #1d1d1f;
+  --ink-hover: #3a3a3c;
+  --on-ink: #ffffff;
+  --muted: #6e6e6e;
+  --line-soft: #e8e8ed;
+  --late: #b3261e;
+  --shadow: 0 0 0 1px rgba(0,0,0,.03), 0 2px 6px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.06), 0 40px 80px rgba(0,0,0,.05);
+  --r-panel: 22px;
+  --pill: 980px;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  color-scheme: light;
+  font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--page); color: var(--ink); font-size: 15px;
+  display: flex; align-items: center; justify-content: center; min-height: 100vh;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
+}
+[hidden] { display: none !important; }
+.card {
+  width: min(440px, 100%); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow);
+  padding: 32px; display: flex; flex-direction: column; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.logo {
+  width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: var(--on-ink);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; letter-spacing: 0;
+}
+h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; line-height: 1.47; }
+.muted { color: var(--muted); }
+.who { background: var(--fill); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 2px; }
+.who strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.who span { font-size: 13px; color: var(--muted); }
+ul { margin: 0; padding-left: 20px; line-height: 1.47; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+button {
+  font: inherit; letter-spacing: inherit; border: 0; border-radius: var(--pill); cursor: pointer;
+  font-weight: 500; padding: 12px 20px; min-height: 44px; background: var(--fill); color: var(--ink);
+  transition: background .2s var(--ease);
+}
+button:hover { background: var(--fill-hover); }
+button.primary { background: var(--ink); color: var(--on-ink); }
+button.primary:hover { background: var(--ink-hover); }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.link { background: none; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; font-size: 13px; }
+.link:hover { background: none; color: var(--ink); }
+.error { color: var(--late); }
+.foot { font-size: 12px; color: var(--muted); line-height: 1.5; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+  <div class="brand"><span class="logo" aria-hidden="true">S</span>Sunset West OS</div>
+
+  <section id="loading"><p class="muted">One moment…</p></section>
+
+  <section id="signin" hidden>
+    <h1>Sign in to connect Claude</h1>
+    <p class="muted" style="margin-top:8px">Use your Sunset West Google account. Claude will see only what your access allows.</p>
+    <div class="actions"><button type="button" class="primary" id="google">Continue with Google</button></div>
+  </section>
+
+  <section id="consent" hidden>
+    <h1>Allow <span id="client-name">Claude</span> to use SWA OS as you?</h1>
+    <div class="who" style="margin-top:16px"><strong id="person-email"></strong><span>Signed in with Google</span></div>
+    <ul style="margin-top:16px">
+      <li>It can read what your access allows in Sunset West OS, nothing more.</li>
+      <li>Your access is set by the firm and can be changed any time.</li>
+    </ul>
+    <div class="actions">
+      <button type="button" class="primary" id="allow">Allow</button>
+      <button type="button" id="deny">Cancel</button>
+    </div>
+    <p style="margin-top:8px"><button type="button" class="link" id="switch">Not you? Use a different account</button></p>
+  </section>
+
+  <section id="done" hidden>
+    <h1>You're connected</h1>
+    <p class="muted" style="margin-top:8px">Taking you back to Claude…</p>
+  </section>
+
+  <section id="problem" hidden>
+    <h1>Couldn't connect</h1>
+    <p class="error" id="problem-text" style="margin-top:8px"></p>
+    <p class="muted" style="margin-top:8px">Go back to Claude and choose Connect on SWA OS again.</p>
+    <p style="margin-top:8px"><button type="button" class="link" id="switch-2">Use a different account</button></p>
+  </section>
+
+  <p class="foot">Sunset West Advisors · for firm staff only</p>
+</main>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm";
+
+const SUPABASE_URL = "https://dmertkxfcvgygjejsoqq.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_TZykRwAa8R1u1ORPs9zBKA_YBbv2s0r";
+const FIRM_DOMAIN = "sunsetwestllc.com";
+
+const supabase = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
+  auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true },
+});
+
+const $ = (id) => document.getElementById(id);
+const SCREENS = ["loading", "signin", "consent", "done", "problem"];
+const show = (name) => SCREENS.forEach((s) => { $(s).hidden = s !== name; });
+const fail = (text) => { $("problem-text").textContent = text; show("problem"); };
+
+// Supabase sends people here with ?authorization_id=…; Google sign-in comes back with &code=… added.
+const authorizationId = new URLSearchParams(location.search).get("authorization_id");
+const backHere = () => `${location.origin}${location.pathname}?authorization_id=${encodeURIComponent(authorizationId)}`;
+
+async function signOutAndRestart() {
+  await supabase.auth.signOut();
+  location.replace(backHere());
+}
+
+async function start() {
+  if (!authorizationId) return fail("This page only works when Claude sends you here.");
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return show("signin");
+  // Drop the one-time Google code from the address bar once the session exists.
+  if (location.search.includes("code=")) history.replaceState(null, "", backHere());
+
+  const email = session.user.email ?? "";
+  if (!email.toLowerCase().endsWith(`@${FIRM_DOMAIN}`)) {
+    return fail(`${email || "That account"} isn't a Sunset West account. Use your @${FIRM_DOMAIN} Google account.`);
+  }
+
+  const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+  if (error || !data) return fail(error?.message ?? "This sign-in request has expired.");
+  // Already allowed before: go straight back.
+  if (!("authorization_id" in data) && data.redirect_url) return location.replace(data.redirect_url);
+
+  $("client-name").textContent = data.client?.name || "Claude";
+  $("person-email").textContent = email;
+  show("consent");
+}
+
+async function decide(approve) {
+  $("allow").disabled = $("deny").disabled = true;
+  const oauth = supabase.auth.oauth, options = { skipBrowserRedirect: true };
+  const { data, error } = approve
+    ? await oauth.approveAuthorization(authorizationId, options)
+    : await oauth.denyAuthorization(authorizationId, options);
+  if (error || !data?.redirect_url) return fail(error?.message ?? "Something went wrong. Try again.");
+  if (approve) show("done");
+  location.replace(data.redirect_url);
+}
+
+$("google").addEventListener("click", async () => {
+  $("google").disabled = true;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: backHere(), queryParams: { hd: FIRM_DOMAIN, prompt: "select_account" } },
+  });
+  if (error) { $("google").disabled = false; fail(error.message); }
+});
+$("allow").addEventListener("click", () => decide(true));
+$("deny").addEventListener("click", () => decide(false));
+$("switch").addEventListener("click", signOutAndRestart);
+$("switch-2").addEventListener("click", signOutAndRestart);
+
+start().catch((e) => fail(e?.message ?? String(e)));
+</script>
+</body>
+</html>
