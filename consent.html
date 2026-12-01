@@ -128,8 +128,12 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://dmertkxfcvgygjejsoqq.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_TZykRwAa8R1u1ORPs9zBKA_YBbv2s0r";
 const FIRM_DOMAIN = "sunsetwestllc.com";
-// The only apps allowed to ask for access: Claude, registered by hand in Supabase (Authentication > OAuth Apps).
-const ALLOWED_APPS = new Set(["22b4ce3e-4c31-485e-9a47-6b71f92e2d18"]);
+// The only apps allowed to ask for access, registered by hand in Supabase (Authentication > OAuth Apps):
+// Claude, and Antigravity (Alex's, added 12/1/26 with Morris's or Kylie's OK).
+const ALLOWED_APPS = new Set([
+  "22b4ce3e-4c31-485e-9a47-6b71f92e2d18", // Claude
+  "d5e106e5-b2bb-468b-86e1-0aeb27136e34", // Antigravity (Alex)
+]);
 
 const supabase = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
   auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true },
